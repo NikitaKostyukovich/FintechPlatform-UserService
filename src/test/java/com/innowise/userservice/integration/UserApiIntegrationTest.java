@@ -14,8 +14,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserApiIntegrationTest extends AbstractIntegrationTest {
 
     @Test
-    void createUser_validBody_returns201() throws Exception {
+    void createUser_withoutToken_returns401() throws Exception {
         mockMvc.perform(post("/api/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(userJson("Ivan", "Petrov", "ivan@test.com")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void createUser_asUser_returns403() throws Exception {
+        mockMvc.perform(post("/api/users")
+                        .with(userJwt(1L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(userJson("Ivan", "Petrov", "ivan@test.com")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void createUser_asAdmin_returns201() throws Exception {
+        mockMvc.perform(post("/api/users")
+                        .with(adminJwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(userJson("Ivan", "Petrov", "ivan@test.com")))
                 .andExpect(status().isCreated())
@@ -29,6 +47,7 @@ class UserApiIntegrationTest extends AbstractIntegrationTest {
     @Test
     void createUser_blankName_returns400() throws Exception {
         mockMvc.perform(post("/api/users")
+                        .with(adminJwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(userJson("", "Petrov", "ivan@test.com")))
                 .andExpect(status().isBadRequest());
@@ -37,6 +56,7 @@ class UserApiIntegrationTest extends AbstractIntegrationTest {
     @Test
     void createUser_invalidEmail_returns400() throws Exception {
         mockMvc.perform(post("/api/users")
+                        .with(adminJwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(userJson("Ivan", "Petrov", "not-an-email")))
                 .andExpect(status().isBadRequest());
@@ -47,6 +67,7 @@ class UserApiIntegrationTest extends AbstractIntegrationTest {
         createUser("Ivan", "Petrov", "ivan@test.com");
 
         mockMvc.perform(post("/api/users")
+                        .with(adminJwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(userJson("Petr", "Ivanov", "ivan@test.com")))
                 .andExpect(status().isConflict());
