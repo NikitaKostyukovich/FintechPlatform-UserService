@@ -86,6 +86,7 @@ public abstract class AbstractIntegrationTest {
 
     protected long createUser(String name, String surname, String email) throws Exception {
         String body = mockMvc.perform(post("/api/users")
+                        .with(adminJwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(userJson(name, surname, email)))
                 .andExpect(status().isCreated())
